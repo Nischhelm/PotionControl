@@ -1,9 +1,18 @@
 package potioncontrol.config.folders;
 
+import com.google.common.collect.ImmutableMap;
+import com.google.common.collect.Maps;
 import fermiumbooter.annotations.MixinConfig;
 import meldexun.betterconfig.api.Order;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.common.config.Config;
 import potioncontrol.Tags;
+import potioncontrol.config.ConfigHandler;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 public class VanillaPotionConfig {
     @Config.Comment("Modify how much Instant Health heals")
@@ -75,6 +84,11 @@ public class VanillaPotionConfig {
     @Config.Name("Fire Resistance")
     @Order(13)
     public FireResistanceConfig fireResistance = new FireResistanceConfig();
+
+    @Config.Comment("Modify how well Invisibility hides players from mobs depending on worn armor")
+    @Config.Name("Invisibility")
+    @Order(14)
+    public InvisibilityConfig invisibility = new InvisibilityConfig();
 
     @MixinConfig(name = Tags.MODID)
     public static class InstantHealthConfig {
@@ -418,5 +432,80 @@ public class VanillaPotionConfig {
         @MixinConfig.MixinToggle(mixinJson = "mixins.potioncontrol.vanilla.values.fireresistance.json", defaultValue = false)
         @Order(0)
         public boolean preventBurning = false;
+    }
+
+    @MixinConfig(name = Tags.MODID)
+    public static class InvisibilityConfig {
+        @Config.Comment({
+                "Enables the options in this category",
+                "Mobs can only detect invisible players within their normal detection range multiplied by the visibility.",
+                "Visibility is at least \"Minimum Visibility\", otherwise worn armor piece count * \"Visibility per Armor Piece\"",
+                "Vanilla: 0.07 without armor, 0.175, 0.35, 0.525 and 0.7 with 1 to 4 armor pieces"
+        })
+        @Config.Name("Modify Invisibility")
+        @Config.RequiresMcRestart
+        @MixinConfig.MixinToggle(mixinJson = "mixins.potioncontrol.vanilla.values.invisibility.json", defaultValue = false)
+        @Order(0)
+        public boolean enabled = false;
+
+        @Config.Comment("Visibility added per worn armor piece")
+        @Config.Name("Visibility per Armor Piece")
+        @Config.RangeDouble(min = 0)
+        @Order(1)
+        public float visibilityPerPiece = 0.175F;
+
+        @Config.Comment("Invisible players are always at least this visible. Set to 0 to make players without armor fully undetectable.")
+        @Config.Name("Minimum Visibility")
+        @Config.RangeDouble(min = 0)
+        @Order(2)
+        public float minVisibility = 0.07F;
+
+        @Config.Comment({
+                "Worn armor items that add a different visibility than Visibility per Armor Piece",
+                "Format: D:<item id>=<visibility>, for example D:minecraft:diamond_chestplate=0.3",
+                "Leather armor is invisible by default, like Charm's \"Leather Armor Invisibility\" (which doesn't affect visibility while \"Modify Invisibility\" is enabled)."
+        })
+        @Config.Name("Visibility per Armor Piece Overrides")
+        @Order(5)
+        public Map<ResourceLocation, Float> itemOverrides = new LinkedHashMap<>(ImmutableMap.<ResourceLocation, Float>builder()
+                .put(new ResourceLocation("minecraft:leather_helmet"), 0F)
+                .put(new ResourceLocation("minecraft:leather_chestplate"), 0F)
+                .put(new ResourceLocation("minecraft:leather_leggings"), 0F)
+                .put(new ResourceLocation("minecraft:leather_boots"), 0F)
+                .build()
+        );
+
+        @Config.Comment("Lycanites Mobs uses its own copy of the vanilla invisibility calculation. If this and \"Modify Invisibility\" are enabled, Lycanites mobs use the values above.")
+        @Config.Name("Modify Invisibility (Lycanites Mobs)")
+        @Config.RequiresMcRestart
+        @MixinConfig.MixinToggle(mixinJson = "mixins.potioncontrol.lycanitesmobs.invisibility.json", defaultValue = true)
+        @MixinConfig.CompatHandling(modid = "lycanitesmobs", desired = true, reason = "Requires mod to properly function", warnIngame = false)
+        @Order(3)
+        public boolean lycanitesCompat = true;
+
+        @Config.Comment({
+                "SRParasites uses its own copy of the vanilla invisibility calculation. If this and \"Modify Invisibility\" are enabled, parasites use the values above.",
+                "SRParasites' \"Invisible Penalty\" configs are still applied on top, relative to their default of 0.7."
+        })
+        @Config.Name("Modify Invisibility (SRParasites)")
+        @Config.RequiresMcRestart
+        @MixinConfig.MixinToggle(mixinJson = "mixins.potioncontrol.srparasites.invisibility.json", defaultValue = true)
+        @MixinConfig.CompatHandling(modid = "srparasites", desired = true, reason = "Requires mod to properly function", warnIngame = false)
+        @Order(4)
+        public boolean srpCompat = true;
+
+        public static float getVisibility(EntityPlayer player, float armorFraction) {
+            float perPiece = ConfigHandler.vanillaPotions.invisibility.visibilityPerPiece;
+            float visibility = Math.round(armorFraction * player.inventory.armorInventory.size()) * perPiece;
+
+            Map<ResourceLocation, Float> overrides = ConfigHandler.vanillaPotions.invisibility.itemOverrides;
+            if (overrides.isEmpty()) return visibility;
+            for (ItemStack stack : player.inventory.armorInventory) {
+                if (stack.isEmpty()) continue;
+                Float override = overrides.get(stack.getItem().getRegistryName());
+                if (override != null) visibility += override - perPiece;
+            }
+            return visibility;
+        }
     }
 }
