@@ -10,6 +10,7 @@ import net.minecraftforge.event.RegistryEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.event.FMLPostInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
+import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import potioncontrol.config.ConfigHandler;
@@ -78,7 +79,8 @@ public class PotionControl {
 
     @Mod.EventBusSubscriber
     public static class EventHandler{
-        @SubscribeEvent
+        //lowest so all other mods already registered theirs
+        @SubscribeEvent(priority = EventPriority.LOWEST)
         public static void onRegisterPotionTypes(RegistryEvent.Register<PotionType> event) {
             PotionTypeInfoConfigReader.preInit(); //read PotionTypeInfo's from /potiontypes, moved here so all potions are already registered
             if(!ConfigHandler.dev.shouldCreatePotionTypes) return;
@@ -89,7 +91,7 @@ public class PotionControl {
                         event.getRegistry().register(info.create());
                     });
         }
-        @SubscribeEvent
+        @SubscribeEvent(priority = EventPriority.LOWEST)
         public static void onRegisterPotions(RegistryEvent.Register<Potion> event) {
             if(!ConfigHandler.dev.shouldCreatePotions) return;
             PotionInfo.getAll().stream()
