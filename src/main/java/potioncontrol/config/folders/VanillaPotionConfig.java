@@ -1,12 +1,10 @@
 package potioncontrol.config.folders;
 
 import com.google.common.collect.ImmutableMap;
-import com.google.common.collect.Maps;
 import fermiumbooter.annotations.MixinConfig;
 import meldexun.betterconfig.api.Order;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
-import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.common.config.Config;
 import potioncontrol.Tags;
 import potioncontrol.config.ConfigHandler;
@@ -467,11 +465,11 @@ public class VanillaPotionConfig {
         })
         @Config.Name("Visibility per Armor Piece Overrides")
         @Order(5)
-        public Map<ResourceLocation, Float> itemOverrides = new LinkedHashMap<>(ImmutableMap.<ResourceLocation, Float>builder()
-                .put(new ResourceLocation("minecraft:leather_helmet"), 0F)
-                .put(new ResourceLocation("minecraft:leather_chestplate"), 0F)
-                .put(new ResourceLocation("minecraft:leather_leggings"), 0F)
-                .put(new ResourceLocation("minecraft:leather_boots"), 0F)
+        public Map<String, Float> itemOverrides = new LinkedHashMap<>(ImmutableMap.<String, Float>builder()
+                .put("minecraft:leather_helmet", 0F)
+                .put("minecraft:leather_chestplate", 0F)
+                .put("minecraft:leather_leggings", 0F)
+                .put("minecraft:leather_boots", 0F)
                 .build()
         );
 
@@ -498,11 +496,11 @@ public class VanillaPotionConfig {
             float perPiece = ConfigHandler.vanillaPotions.invisibility.visibilityPerPiece;
             float visibility = Math.round(armorFraction * player.inventory.armorInventory.size()) * perPiece;
 
-            Map<ResourceLocation, Float> overrides = ConfigHandler.vanillaPotions.invisibility.itemOverrides;
+            Map<String, Float> overrides = ConfigHandler.vanillaPotions.invisibility.itemOverrides;
             if (overrides.isEmpty()) return visibility;
             for (ItemStack stack : player.inventory.armorInventory) {
                 if (stack.isEmpty()) continue;
-                Float override = overrides.get(stack.getItem().getRegistryName());
+                Float override = overrides.get(String.valueOf(stack.getItem().getRegistryName()));
                 if (override != null) visibility += override - perPiece;
             }
             return visibility;
