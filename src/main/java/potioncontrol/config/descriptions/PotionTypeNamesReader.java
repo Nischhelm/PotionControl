@@ -39,6 +39,7 @@ public class PotionTypeNamesReader {
                 if(split.length < 2) continue;
                 String typeId = split[0].trim();
                 String translatedName = split[1].trim();
+                if(translatedName.isEmpty()) continue;
                 PotionType type = PotionType.REGISTRY.getObject(new ResourceLocation(typeId));
                 if(type == PotionTypes.EMPTY && !typeId.equals("minecraft:empty")) continue;
 

@@ -36,6 +36,7 @@ public class NamesReader {
                 if(split.length < 2) continue;
                 String potionId = split[0].trim();
                 String translatedName = split[1].trim();
+                if(translatedName.isEmpty()) continue;
                 Potion potion = Potion.getPotionFromResourceLocation(potionId);
                 if(potion == null) continue;
 
