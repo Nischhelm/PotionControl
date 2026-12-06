@@ -16,5 +16,6 @@ public class PotionDummy extends Potion {
     public PotionDummy(PotionInfo info) {
         super(!info.isBeneficial, info.getLiquidColor());
         this.setRegistryName(info.id);
+        this.setPotionName("effect." + info.modId + "." + info.potionId);
     }
 }
